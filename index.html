@@ -7,7 +7,7 @@
 <meta name="claude:search" content="The Note is a simple notes app. Create, search, edit and delete notes; they autosave in your browser. It has a two-pane layout with a notes list and a writing page, a light and dark theme, and a single-pane layout on phones. Similar to Apple Notes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Caveat:wght@500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #eceff3;
@@ -84,6 +84,54 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .empty .new { justify-self: center; }
 [hidden] { display: none !important; }
 
+:root {
+  --blue: light-dark(#2557d6, #86aaff);
+  --red: light-dark(#c93a3a, #ff8a8a);
+  --green: light-dark(#1f8a4c, #6fdc9b);
+  --purple: light-dark(#7a3fd1, #c29bff);
+  --orange: light-dark(#c9650f, #ffa95c);
+}
+.format { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 0 24px 14px; }
+.font-sel { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--page); color: var(--ink); font: inherit; font-size: 14px; }
+.swatches { display: flex; gap: 8px; }
+.sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--line); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.sheet[data-font="sans"] :is(.title, .body) { font-family: var(--ui); }
+.sheet[data-font="mono"] :is(.title, .body) { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+.sheet[data-font="mono"] .title { font-size: 28px; }
+.sheet[data-font="mono"] .body { font-size: 16px; line-height: 1.7; }
+.sheet[data-font="hand"] :is(.title, .body) { font-family: "Caveat", "Segoe Script", "Bradley Hand", cursive; }
+.sheet[data-font="hand"] .title { font-size: 44px; }
+.sheet[data-font="hand"] .body { font-size: 25px; line-height: 1.5; }
+.sheet[data-color="blue"] :is(.title, .body) { color: var(--blue); }
+.sheet[data-color="red"] :is(.title, .body) { color: var(--red); }
+.sheet[data-color="green"] :is(.title, .body) { color: var(--green); }
+.sheet[data-color="purple"] :is(.title, .body) { color: var(--purple); }
+.sheet[data-color="orange"] :is(.title, .body) { color: var(--orange); }
+@media (max-width: 720px) {
+  .format { padding: 0 12px 12px; }
+  .sheet[data-font="hand"] .title { font-size: 36px; }
+  .sheet[data-font="mono"] .title { font-size: 22px; }
+  .sheet[data-font="mono"] .body { font-size: 15px; }
+}
+
+.intro { position: fixed; inset: 0; z-index: 50; background: #0b0f16; color: #fff; display: grid; place-content: center; justify-items: center; gap: 28px; overflow: hidden; perspective: 900px; transition: opacity .6s, transform .6s; text-align: center; padding: 24px; }
+.intro > * { position: relative; z-index: 1; }
+.intro::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,216,74,.22), transparent 55%); }
+.intro::after { content: ""; position: absolute; inset: -50%; pointer-events: none; background: repeating-conic-gradient(from 0deg, rgba(255,216,74,.12) 0 1deg, transparent 1deg 9deg); -webkit-mask-image: radial-gradient(circle, transparent 8%, #000 60%); mask-image: radial-gradient(circle, transparent 8%, #000 60%); animation: rays 3s ease-out both; }
+.intro.leave { opacity: 0; transform: scale(1.6); pointer-events: none; }
+.intro-title { font-family: var(--serif); font-weight: 600; font-size: clamp(56px, 16vw, 150px); letter-spacing: -.02em; color: #ffd84a; text-shadow: 0 0 40px rgba(255,216,74,.45); animation: fly 3s cubic-bezier(.16,.8,.2,1) both; }
+.intro-sub { margin: 0; color: #aab3c5; font-size: 17px; animation: rise .8s 2.4s both; }
+.intro-start { background: #ffd84a; color: #1b2230; font-weight: 600; font-size: 17px; padding: 14px 38px; border-radius: 999px; animation: rise .8s 2.9s both; }
+.intro-start:hover { filter: brightness(.95); }
+@keyframes fly { from { transform: translateZ(-2400px); opacity: 0; filter: blur(14px); } 25% { opacity: 1; } to { transform: translateZ(0); opacity: 1; filter: blur(0); } }
+@keyframes rays { from { transform: scale(.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1.2); opacity: .35; } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro > *, .intro::after { animation: none !important; }
+  .intro::after { display: none; }
+}
+
 @media (max-width: 720px) {
   .app { grid-template-columns: 1fr; }
   .app[data-view="list"] .main { display: none; }
@@ -101,6 +149,12 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 </style>
 </head>
 <body>
+<div class="intro" id="intro" role="dialog" aria-label="Welcome">
+  <div class="intro-title">The Note</div>
+  <p class="intro-sub">Your notes, saved in this browser.</p>
+  <button class="intro-start" id="start">Start</button>
+</div>
+
 <div class="app" id="app" data-view="list">
   <aside class="side">
     <div class="side-head">
@@ -126,8 +180,17 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
         <span class="status" id="status">Saved</span>
         <button class="del" id="del">Delete note</button>
       </div>
+      <div class="format">
+        <select class="font-sel" id="font" aria-label="Font">
+          <option value="serif">Serif</option>
+          <option value="sans">Sans</option>
+          <option value="mono">Mono</option>
+          <option value="hand">Handwriting</option>
+        </select>
+        <div class="swatches" id="swatches" role="group" aria-label="Text color"></div>
+      </div>
       <div class="sheet-wrap">
-        <div class="sheet">
+        <div class="sheet" id="sheet" data-font="serif" data-color="ink">
           <input class="title" id="title" placeholder="Title" aria-label="Title" autocomplete="off">
           <textarea class="body" id="body" placeholder="Start writing…" aria-label="Note"></textarea>
         </div>
@@ -147,6 +210,8 @@ function load() {
   notes.forEach((n, i) => {
     if (!n.id) n.id = "n" + Date.now().toString(36) + i;
     if (!n.updated) n.updated = Date.now() - i;
+    if (!n.font) n.font = "serif";
+    if (!n.color) n.color = "ink";
   });
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {} }
@@ -205,11 +270,12 @@ function open(id) {
   $("body").value = n.content;
   $("status").textContent = "Saved";
   cancelDelete();
+  applyFormat(n);
   show(); renderList();
 }
 
 function create() {
-  const n = { id: "n" + Date.now().toString(36), title: "", content: "", updated: Date.now() };
+  const n = { id: "n" + Date.now().toString(36), title: "", content: "", updated: Date.now(), font: "serif", color: "ink" };
   notes.push(n);
   $("search").value = "";
   persist(); open(n.id);
@@ -260,6 +326,30 @@ function toggleTheme() {
   try { localStorage.setItem(THEME, next); } catch (e) {}
 }
 
+const COLORS = [["ink", "Default"], ["blue", "Blue"], ["red", "Red"], ["green", "Green"], ["purple", "Purple"], ["orange", "Orange"]];
+function applyFormat(n) {
+  const s = $("sheet");
+  s.dataset.font = n.font;
+  s.dataset.color = n.color;
+  $("font").value = n.font;
+  document.querySelectorAll(".sw").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === n.color)));
+}
+function setFormat(o) {
+  const n = current();
+  if (!n) return;
+  Object.assign(n, o);
+  persist(); applyFormat(n);
+}
+COLORS.forEach(([c, l]) => {
+  const b = document.createElement("button");
+  b.className = "sw"; b.dataset.c = c; b.title = l;
+  b.style.background = "var(--" + c + ")";
+  b.setAttribute("aria-label", l + " text");
+  b.onclick = () => setFormat({ color: c });
+  $("swatches").appendChild(b);
+});
+$("font").onchange = e => setFormat({ font: e.target.value });
+
 $("new").onclick = create;
 $("new2").onclick = create;
 $("del").onclick = del;
@@ -277,6 +367,13 @@ load();
 renderList();
 if (notes.length && wide.matches) open([...notes].sort((a, b) => b.updated - a.updated)[0].id);
 else show();
+
+$("start").onclick = () => {
+  const i = $("intro");
+  i.classList.add("leave");
+  setTimeout(() => i.remove(), 650);
+};
+$("start").focus();
 </script>
 </body>
 </html>
