@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syed Notes</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background: #f5f5f7;
+    color: #222;
+}
+
+header {
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 26px;
+}
+
+button {
+    border: none;
+    background: #ffcc00;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.container {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+}
+
+.sidebar {
+    width: 30%;
+    min-width: 150px;
+}
+
+.notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.note-item {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.note-item.active {
+    background: #ffe680;
+}
+
+.editor {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    flex: 1;
+    min-height: 400px;
+}
+
+input, textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    background: transparent;
+    color: inherit;
+}
+
+#title {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+#content {
+    font-size: 17px;
+    min-height: 300px;
+    resize: vertical;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.delete {
+    background: #ffdddd;
+}
+
+body.dark {
+    background: #1c1c1e;
+    color: white;
+}
+
+body.dark .editor,
+body.dark .note-item {
+    background: #2c2c2e;
+}
+
+body.dark .note-item.active {
+    background: #665500;
+}
+
+@media(max-width: 600px) {
+    .container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .notes-list {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .note-item {
+        min-width: 130px;
+    }
+
+    .editor {
+        min-height: 350px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>📝 Syed Notes</h1>
+    <button onclick="toggleDark()">🌙</button>
+</header>
+
+<div class="container">
+
+    <div class="sidebar">
+        <button onclick="newNote()">+ New Note</button>
+        <h3>My Notes</h3>
+        <div class="notes-list" id="notesList"></div>
+    </div>
+
+    <div class="editor">
+        <div class="actions">
+            <button onclick="saveNote()">Save</button>
+            <button class="delete" onclick="deleteNote()">Delete</button>
+        </div>
+
+        <input id="title" placeholder="Title" oninput="saveNote()">
+        <textarea id="content" placeholder="Start writing..." oninput="saveNote()"></textarea>
+    </div>
+
+</div>
+
+<script>
+let notes = JSON.parse(localStorage.getItem("syedNotes")) || [];
+let selected = -1;
+
+function saveData() {
+    localStorage.setItem("syedNotes", JSON.stringify(notes));
+}
+
+function render() {
+    const list = document.getElementById("notesList");
+    list.innerHTML = "";
+
+    notes.forEach((note, index) => {
+        const item = document.createElement("div");
+        item.className = "note-item" + 
+            (selected === index ? " active" : "");
+
+        item.textContent = note.title || "Untitled";
+        item.onclick = () => openNote(index);
+        list.appendChild(item);
+    });
+}
+
+function openNote(index) {
+    selected = index;
+    document.getElementById("title").value = notes[index].title;
+    document.getElementById("content").value = notes[index].content;
+    render();
+}
+
+function newNote() {
+    notes.push({title: "", content: ""});
+    selected = notes.length - 1;
+    saveData();
+    openNote(selected);
+}
+
+function saveNote() {
+    if (selected === -1) return;
+
+    notes[selected].title =
+        document.getElementById("title").value;
+
+    notes[selected].content =
+        document.getElementById("content").value;
+
+    saveData();
+    render();
+}
+
+function deleteNote() {
+    if (selected === -1) return;
+
+    notes.splice(selected, 1);
+    selected = -1;
+
+    document.getElementById("title").value = "";
+    document.getElementById("content").value = "";
+
+    saveData();
+    render();
+}
+
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+render();
+
+if (notes.length > 0) openNote(0);
+</script>
+
+</body>
+</html>
+
