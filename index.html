@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Note</title>
-<meta name="claude:search" content="The Note is a notes app with a to-do list. Create, search, edit and delete notes with a choice of fonts and text colors; everything is saved in your browser. It has a word clock, moon phase and analog clock with full screen view, pinned notes, tags, bold text, bullet lists and checklists, several to-do lists with due dates, backup and restore, a swipe-away notes list, light and dark modes, a starry night theme, a snowy theme with a campfire, and optional ambient sounds such as rain and wind. Similar to Apple Notes.">
+<meta name="claude:search" content="The Note is a notes app with a to-do list. Create, search, edit and delete notes with a choice of fonts and text colors; everything is saved in your browser. It has a live clock and date in the top bar, a moon phase widget with full screen view, a pencil tool for sketching, pinned notes, tags, bold text, bullet lists and checklists, several to-do lists with due dates, backup and restore, a swipe-away notes list, light and dark modes, a starry night theme, a snowy theme with a campfire, and optional ambient sounds such as rain and wind. Similar to Apple Notes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Caveat:wght@500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -260,6 +260,32 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .whint { margin: 18px 0 0; color: var(--muted); font-size: 14px; }
 .title:focus-visible, .body:focus-visible { outline: none; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100% - 32px); }
+.dt { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; font-size: 14px; color: var(--muted); }
+.dt-time { color: var(--ink); font-weight: 600; font-size: 15px; }
+@media (max-width: 720px) { .dt-date { display: none; } }
+@media (max-width: 460px) { .dt { display: none; } }
+.wgrid { --u: min(1.25px, calc(100cqw / 310)); }
+.wcard { cursor: pointer; touch-action: auto; }
+.tools button svg { display: block; }
+.sketches { display: grid; gap: 14px; margin-top: 18px; }
+.sketches:empty { display: none; }
+.sk { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.sk img { width: 100%; display: block; }
+.sk-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.sk-actions button { padding: 6px 12px; border-radius: 999px; font-size: 13px; background: rgba(0,0,0,.6); color: #fff; }
+.draw-wrap { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.88); display: grid; place-items: center; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.draw { display: flex; flex-direction: column; gap: 10px; width: min(100%, 1100px); }
+.d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.d-bar .act { color: #cfd5e1; }
+.d-bar .act:hover { background: rgba(255,255,255,.12); color: #fff; }
+.d-bar .act[aria-pressed="true"] { background: var(--mark); color: #1b2230; }
+.d-bar .new { margin-left: auto; padding: 8px 18px; font-size: 14px; }
+.d-colors { display: flex; gap: 6px; }
+.d-colors button { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.3); }
+.d-colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff; }
+.d-sizes { background: rgba(255,255,255,.12); }
+.d-sizes button { color: #fff; padding: 6px 12px; }
+#dcanvas { display: block; margin: 0 auto; width: min(100%, calc((100dvh - 120px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; border-radius: 12px; background: #fbfbf8; cursor: crosshair; }
 </style>
 </head>
 <body>
@@ -293,6 +319,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
       <div class="bar">
         <button class="icon-btn side-toggle"></button>
         <span class="status"></span>
+        <span class="dt"><b class="dt-time"></b><span class="dt-date"></span></span>
         <button class="icon-btn gear"></button>
       </div>
       <h2>Nothing open</h2>
@@ -304,6 +331,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
         <button class="icon-btn back" id="back" aria-label="Back to notes">←</button>
         <button class="icon-btn side-toggle"></button>
         <span class="status" id="status">Saved</span>
+        <span class="dt"><b class="dt-time"></b><span class="dt-date"></span></span>
         <button class="act" id="share">Share</button>
         <button class="act" id="pin">Pin</button>
         <button class="del" id="del">Delete note</button>
@@ -322,6 +350,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
           <button data-cmd="italic" aria-label="Italic"><i>I</i></button>
           <button data-cmd="insertUnorderedList" aria-label="Bullet list">• List</button>
           <button data-cmd="check" aria-label="Add checkbox">☐ Check</button>
+          <button id="drawBtn" aria-label="Draw a sketch" title="Draw"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
         </div>
         <input class="tag-input" id="tags" placeholder="Tags, separated by commas" aria-label="Tags" autocomplete="off">
       </div>
@@ -329,6 +358,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
         <div class="sheet" id="sheet" data-font="serif" data-color="ink">
           <input class="title" id="title" placeholder="Title" aria-label="Title" autocomplete="off">
           <div class="body" id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" data-placeholder="Start writing…" data-empty="true"></div>
+          <div class="sketches" id="sketches"></div>
         </div>
       </div>
     </div>
@@ -337,6 +367,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
         <button class="icon-btn back" id="todoBack" aria-label="Back to notes">←</button>
         <button class="icon-btn side-toggle"></button>
         <span class="status" id="todoCount">0 left</span>
+        <span class="dt"><b class="dt-time"></b><span class="dt-date"></span></span>
         <button class="del" id="delList" hidden>Delete list</button>
         <button class="del" id="clearDone" hidden>Clear completed</button>
         <button class="icon-btn gear"></button>
@@ -359,23 +390,13 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
       <div class="bar">
         <button class="icon-btn back" id="widBack" aria-label="Back to notes">←</button>
         <button class="icon-btn side-toggle"></button>
-        <span class="status">Clock and widgets</span>
+        <span class="status">Moon phase</span>
+        <span class="dt"><b class="dt-time"></b><span class="dt-date"></span></span>
         <button class="act" id="fsBar">Full screen</button>
         <button class="icon-btn gear"></button>
       </div>
       <div class="sheet-wrap wwrap">
         <div class="wgrid">
-          <div class="wcard">
-            <div class="wpanel wc">
-              <div class="wletters" id="wLetters" aria-hidden="true"></div>
-              <div class="winfo">
-                <div class="wdate" id="wDate"></div>
-                <div class="wtime" id="wTime"></div>
-                <div class="wphrase" id="wPhrase"></div>
-              </div>
-            </div>
-            <button class="wexp">Full screen</button>
-          </div>
           <div class="wcard sqc">
             <div class="wpanel sq moonp">
               <svg id="moonSvg" viewBox="0 0 200 200" aria-hidden="true">
@@ -393,21 +414,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
             </div>
             <button class="wexp">Full screen</button>
           </div>
-          <div class="wcard sqc">
-            <div class="wpanel sq clockp">
-              <svg viewBox="0 0 300 300" role="img" aria-label="Analog clock">
-                <circle cx="150" cy="150" r="124" fill="#fff"/>
-                <g id="ticks" stroke="#8e8e93" stroke-width="9" stroke-linecap="round"></g>
-                <line id="hHand" x1="150" y1="150" x2="150" y2="92" stroke="#1c1c1e" stroke-width="15" stroke-linecap="round"/>
-                <line id="mHand" x1="150" y1="150" x2="150" y2="58" stroke="#1c1c1e" stroke-width="12" stroke-linecap="round"/>
-                <line id="sHand" x1="150" y1="178" x2="150" y2="48" stroke="#e8a33d" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="150" cy="150" r="9" fill="#1c1c1e" stroke="#e8a33d" stroke-width="4"/>
-              </svg>
-            </div>
-            <button class="wexp">Full screen</button>
-          </div>
         </div>
-        <p class="whint">Press and hold a widget, then drag to rearrange. With a mouse, just drag.</p>
       </div>
     </div>
   </main>
@@ -460,6 +467,21 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
   </div>
 </div>
 
+<div class="draw-wrap" id="draw" hidden>
+  <div class="draw" role="dialog" aria-modal="true" aria-label="Sketch">
+    <div class="d-bar">
+      <button class="act" id="dCancel">Cancel</button>
+      <div class="d-colors" id="dColors"></div>
+      <div class="seg d-sizes" id="dSizes"><button data-s="3">S</button><button data-s="6">M</button><button data-s="14">L</button></div>
+      <button class="act" id="dErase" aria-pressed="false">Eraser</button>
+      <button class="act" id="dUndo">Undo</button>
+      <button class="act" id="dClear">Clear</button>
+      <button class="new" id="dDone">Done</button>
+    </div>
+    <canvas id="dcanvas"></canvas>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -477,6 +499,7 @@ function load() {
     if (!n.font) n.font = "serif";
     if (!n.color) n.color = "ink";
     if (!Array.isArray(n.tags)) n.tags = [];
+    if (!Array.isArray(n.sketches)) n.sketches = [];
     n.pinned = !!n.pinned;
     if (typeof n.html !== "string") n.html = esc(n.content || "").replace(/\n/g, "<br>");
   });
@@ -540,6 +563,7 @@ function open(id) {
   const n = current();
   $("title").value = n.title;
   setBody(n.html);
+  renderSketches();
   $("tags").value = n.tags.join(", ");
   $("pin").textContent = n.pinned ? "Unpin" : "Pin";
   $("status").textContent = "Saved";
@@ -549,7 +573,7 @@ function open(id) {
 }
 
 function create() {
-  const n = { id: "n" + Date.now().toString(36), title: "", content: "", html: "", tags: [], pinned: false, updated: Date.now(), font: "serif", color: "ink" };
+  const n = { id: "n" + Date.now().toString(36), title: "", content: "", html: "", tags: [], sketches: [], pinned: false, updated: Date.now(), font: "serif", color: "ink" };
   notes.push(n);
   $("search").value = "";
   persist(); open(n.id);
@@ -850,36 +874,17 @@ $("pin").onclick = () => {
   persist(); renderList();
 };
 
-const WG = ["ITLISASTIME", "ACQUARTERDC", "TWENTYFIVEX", "HALFBTENFTO", "PASTERUNINE", "ONESIXTHREE", "FOURFIVETWO", "EIGHTELEVEN", "SEVENTWELVE", "TENSEOCLOCK"];
-const WP = { IT: [0, 0, 2], IS: [0, 3, 2], A: [1, 0, 1], QUARTER: [1, 2, 7], TWENTY: [2, 0, 6], MFIVE: [2, 6, 4], HALF: [3, 0, 4], MTEN: [3, 5, 3], TO: [3, 9, 2], PAST: [4, 0, 4], NINE: [4, 7, 4], ONE: [5, 0, 3], SIX: [5, 3, 3], THREE: [5, 6, 5], FOUR: [6, 0, 4], FIVE: [6, 4, 4], TWO: [6, 8, 3], EIGHT: [7, 0, 5], ELEVEN: [7, 5, 6], SEVEN: [8, 0, 5], TWELVE: [8, 5, 6], TEN: [9, 0, 3], OCLOCK: [9, 5, 6] };
-const HOURW = ["TWELVE", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN"];
-const MINW = [[], ["MFIVE", "PAST"], ["MTEN", "PAST"], ["A", "QUARTER", "PAST"], ["TWENTY", "PAST"], ["TWENTY", "MFIVE", "PAST"], ["HALF", "PAST"], ["TWENTY", "MFIVE", "TO"], ["TWENTY", "TO"], ["A", "QUARTER", "TO"], ["MTEN", "TO"], ["MFIVE", "TO"]];
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-WG.join("").split("").forEach(ch => { const s = document.createElement("span"); s.textContent = ch; $("wLetters").appendChild(s); });
-for (let i = 0; i < 12; i++) {
-  const a = i * Math.PI / 6, ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
-  ln.setAttribute("x1", 150 + 98 * Math.sin(a)); ln.setAttribute("y1", 150 - 98 * Math.cos(a));
-  ln.setAttribute("x2", 150 + 112 * Math.sin(a)); ln.setAttribute("y2", 150 - 112 * Math.cos(a));
-  $("ticks").appendChild(ln);
+function tickClock() {
+  const d = new Date();
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const dd = d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+  document.querySelectorAll(".dt-time").forEach(e => { e.textContent = t; });
+  document.querySelectorAll(".dt-date").forEach(e => { e.textContent = dd; });
 }
-let wKey = "", mKey = 0, wRun = false;
-function updateWord(d) {
-  const h = d.getHours(), m = d.getMinutes(), i = Math.floor(m / 5), key = h + ":" + m;
-  if (key === wKey) return;
-  wKey = key;
-  const hour = HOURW[(h + (i >= 7 ? 1 : 0)) % 12];
-  const words = ["IT", "IS"].concat(i === 0 ? [hour, "OCLOCK"] : MINW[i].concat([hour]));
-  const on = new Set();
-  words.forEach(w => { const p = WP[w]; for (let k = 0; k < p[2]; k++) on.add(p[0] * 11 + p[1] + k); });
-  document.querySelectorAll("#wLetters span").forEach((s, k) => s.classList.toggle("on", on.has(k)));
-  $("wDate").textContent = d.toLocaleDateString([], { weekday: "long" }) + " " + d.getDate();
-  $("wTime").innerHTML = "";
-  $("wTime").append((h % 12 || 12) + ":" + String(m).padStart(2, "0"));
-  const pm = document.createElement("small");
-  pm.textContent = h < 12 ? "AM" : "PM";
-  $("wTime").appendChild(pm);
-  $("wPhrase").textContent = words.slice(2).map(w => w === "OCLOCK" ? "o’clock" : w.replace(/^M(?=(FIVE|TEN)$)/, "").toLowerCase()).join(" ");
-}
+tickClock();
+setInterval(tickClock, 10000);
+
+let mKey = 0;
 function moonPhaseName(p) { return p < .03 || p >= .97 ? "New moon" : p < .22 ? "Waxing crescent" : p < .28 ? "First quarter" : p < .47 ? "Waxing gibbous" : p < .53 ? "Full moon" : p < .72 ? "Waning gibbous" : p < .78 ? "Last quarter" : "Waning crescent"; }
 function updateMoon(d) {
   const k = Math.floor(d.getTime() / 60000);
@@ -893,31 +898,20 @@ function updateMoon(d) {
   $("mName").textContent = moonPhaseName(p);
   $("mSub").textContent = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100) + "% lit";
 }
-function updateAnalog(d) {
-  const s = d.getSeconds() + (reduceMotion ? 0 : d.getMilliseconds() / 1000), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
-  $("hHand").setAttribute("transform", "rotate(" + h * 30 + " 150 150)");
-  $("mHand").setAttribute("transform", "rotate(" + m * 6 + " 150 150)");
-  $("sHand").setAttribute("transform", "rotate(" + s * 6 + " 150 150)");
-}
-function wTick() {
-  if (mode !== "widgets") { wRun = false; return; }
-  const d = new Date();
-  updateWord(d); updateMoon(d); updateAnalog(d);
-  requestAnimationFrame(wTick);
-}
+setInterval(() => { if (mode === "widgets") updateMoon(new Date()); }, 30000);
 function openWidgets() {
   mode = "widgets"; selected = null; cancelDelete(); show(); renderList();
-  if (!wRun) { wRun = true; wKey = ""; mKey = 0; requestAnimationFrame(wTick); }
+  mKey = 0; updateMoon(new Date());
 }
 function widgetRow() {
   const b = document.createElement("button");
   b.className = "note" + (mode === "widgets" ? " active" : "");
   const t = document.createElement("div");
-  t.className = "note-title"; t.textContent = "Clock and widgets";
+  t.className = "note-title"; t.textContent = "Moon phase";
   const m = document.createElement("div");
   m.className = "note-meta";
   const s = document.createElement("span");
-  s.textContent = "Word clock, moon, analog";
+  s.textContent = "Today\u2019s phase";
   m.append(s); b.append(t, m);
   b.onclick = openWidgets;
   return b;
@@ -928,7 +922,7 @@ const fsEl = () => document.fullscreenElement || document.webkitFullscreenElemen
 let fullCard = null, fsByWidget = false, wl = null;
 function enterFs(quiet) {
   const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
-  if (!f) { if (!quiet) toast("Full screen isn’t available here. On iPhone, use Share, then Add to Home Screen."); return false; }
+  if (!f) { if (!quiet) toast("Full screen isn\u2019t available here. On iPhone, use Share, then Add to Home Screen."); return false; }
   try { const r = f.call(e); if (r && r.catch) r.catch(() => { if (!quiet) toast("The browser blocked full screen."); }); return true; } catch (err) { return false; }
 }
 function exitFs() {
@@ -961,74 +955,109 @@ function syncFs() {
 ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, syncFs));
 $("fsBtn").onclick = $("fsBar").onclick = () => { fsEl() ? exitFs() : enterFs(false); };
 document.querySelectorAll(".wcard").forEach(card => {
-  card.onclick = () => { if (dragMoved) return; if (!card.classList.contains("full")) openFull(card); };
+  card.onclick = () => { if (!card.classList.contains("full")) openFull(card); };
   card.querySelector(".wexp").onclick = e => { e.stopPropagation(); card.classList.contains("full") ? closeFull() : openFull(card); };
 });
-const wgrid = document.querySelector(".wgrid");
-const wCards = [...document.querySelectorAll(".wcard")];
-["word", "moon", "clock"].forEach((k, i) => { wCards[i].dataset.w = k; });
-try {
-  JSON.parse(read("theNoteWidgetOrder", "[]")).forEach(k => { const c = wCards.find(x => x.dataset.w === k); if (c) wgrid.appendChild(c); });
-} catch (err) {}
-let dragMoved = false, drag = null;
-function saveOrder() { store("theNoteWidgetOrder", JSON.stringify([...wgrid.children].map(c => c.dataset.w))); }
-function dragStart(d) {
-  d.active = true; dragMoved = true;
-  d.card.classList.add("dragging");
-  try { d.card.setPointerCapture(d.id); } catch (err) {}
-  d.card.style.transform = "";
-  const r = d.card.getBoundingClientRect();
-  d.gx = d.x0 - r.left; d.gy = d.y0 - r.top;
-}
-function dragPlace(d, x, y) {
-  d.card.style.transform = "";
-  const r = d.card.getBoundingClientRect();
-  d.card.style.transform = "translate(" + (x - d.gx - r.left) + "px," + (y - d.gy - r.top) + "px) scale(1.03)";
-}
-function dragMove(d, x, y) {
-  dragPlace(d, x, y);
-  wCards.forEach(c => {
-    if (c === d.card) return;
-    const q = c.getBoundingClientRect();
-    if (x > q.left && x < q.right && y > q.top && y < q.bottom) {
-      const after = d.card.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING;
-      wgrid.insertBefore(d.card, after ? c.nextSibling : c);
-      dragPlace(d, x, y);
-    }
-  });
-}
-wCards.forEach(card => {
-  card.addEventListener("pointerdown", e => {
-    if (card.classList.contains("full") || e.target.closest(".wexp") || e.button > 0) return;
-    const d = { card, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, touch: e.pointerType === "touch", t: null };
-    drag = d;
-    if (d.touch) d.t = setTimeout(() => { if (drag === d) dragStart(d); }, 320);
-  });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("draw").hidden) closeDraw(); else if (fullCard) closeFull();
 });
-document.addEventListener("pointermove", e => {
-  const d = drag;
-  if (!d || e.pointerId !== d.id) return;
-  if (!d.active) {
-    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) {
-      if (d.touch) { clearTimeout(d.t); drag = null; } else dragStart(d);
-    }
-    if (!d.active) return;
-  }
-  dragMove(d, e.clientX, e.clientY);
-});
-function dragEnd() {
-  const d = drag;
-  if (!d) return;
-  clearTimeout(d.t); drag = null;
-  if (d.active) {
-    d.card.classList.remove("dragging"); d.card.style.transform = "";
-    saveOrder();
-    setTimeout(() => { dragMoved = false; }, 80);
+
+const okImg = s => typeof s === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
+const PAPER = "#fbfbf8", INKS = [["#1c1c1e", "Black"], ["#2f6fed", "Blue"], ["#e5484d", "Red"], ["#2da66b", "Green"], ["#8b5cf6", "Purple"], ["#f08c2b", "Orange"]];
+let dctx = null, dStrokes = [], dBase = null, dColor = INKS[0][0], dSize = 6, dErase = false, dCur = null, dEdit = -1;
+const dcv = $("dcanvas");
+function dRedraw() {
+  dctx.fillStyle = PAPER; dctx.fillRect(0, 0, dcv.width, dcv.height);
+  if (dBase) dctx.drawImage(dBase, 0, 0, dcv.width, dcv.height);
+  dStrokes.forEach(s => { if (s.pts.length === 1) dSeg(s, s.pts[0], s.pts[0]); else for (let i = 1; i < s.pts.length; i++) dSeg(s, s.pts[i - 1], s.pts[i]); });
+}
+function dSeg(s, a, b) {
+  dctx.strokeStyle = s.erase ? PAPER : s.color;
+  dctx.lineWidth = s.size * (s.pen ? .5 + b[2] * 1.3 : 1);
+  dctx.lineCap = "round"; dctx.lineJoin = "round";
+  dctx.beginPath(); dctx.moveTo(a[0], a[1]); dctx.lineTo(b[0], b[1]); dctx.stroke();
+}
+function dPt(e) { const r = dcv.getBoundingClientRect(); return [(e.clientX - r.left) * dcv.width / r.width, (e.clientY - r.top) * dcv.height / r.height, e.pressure || .5]; }
+function syncDraw() {
+  document.querySelectorAll("#dColors button").forEach(b => b.setAttribute("aria-pressed", String(!dErase && b.dataset.c === dColor)));
+  document.querySelectorAll("#dSizes button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.s === dSize)));
+  $("dErase").setAttribute("aria-pressed", String(dErase));
+}
+function openDraw(idx) {
+  const n = current();
+  if (!n) return;
+  if (!dctx) { dcv.width = 1200; dcv.height = 800; dctx = dcv.getContext("2d"); }
+  dEdit = idx; dStrokes = []; dBase = null; dErase = false; dCur = null;
+  dRedraw(); syncDraw();
+  $("draw").hidden = false;
+  if (idx >= 0 && okImg(n.sketches[idx])) {
+    const img = new Image();
+    img.onload = () => { dBase = img; dRedraw(); };
+    img.src = n.sketches[idx];
   }
 }
-["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, dragEnd));
-document.addEventListener("touchmove", e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && fullCard) closeFull(); });
+function closeDraw() { $("draw").hidden = true; dCur = null; $("drawBtn").focus(); }
+function renderSketches() {
+  const box = $("sketches"), n = current();
+  box.innerHTML = "";
+  if (!n) return;
+  n.sketches.forEach((s, i) => {
+    if (!okImg(s)) return;
+    const w = document.createElement("div"); w.className = "sk";
+    const im = document.createElement("img"); im.src = s; im.alt = "Sketch " + (i + 1);
+    const a = document.createElement("div"); a.className = "sk-actions";
+    const e = document.createElement("button"); e.textContent = "Edit"; e.onclick = () => openDraw(i);
+    const d = document.createElement("button"); d.textContent = "Delete";
+    let t = null;
+    d.onclick = () => {
+      if (d.dataset.sure) { clearTimeout(t); n.sketches.splice(i, 1); persist(); renderSketches(); return; }
+      d.dataset.sure = "1"; d.textContent = "Sure?";
+      t = setTimeout(() => { delete d.dataset.sure; d.textContent = "Delete"; }, 3000);
+    };
+    a.append(e, d); w.append(im, a); box.appendChild(w);
+  });
+}
+INKS.forEach(([c, l]) => {
+  const b = document.createElement("button");
+  b.dataset.c = c; b.style.background = c; b.setAttribute("aria-label", l + " pen");
+  b.onclick = () => { dColor = c; dErase = false; syncDraw(); };
+  $("dColors").appendChild(b);
+});
+document.querySelectorAll("#dSizes button").forEach(b => { b.onclick = () => { dSize = +b.dataset.s; syncDraw(); }; });
+$("dErase").onclick = () => { dErase = !dErase; syncDraw(); };
+$("dUndo").onclick = () => { dStrokes.pop(); dRedraw(); };
+$("dClear").onclick = () => { dStrokes = []; dBase = null; dRedraw(); };
+$("dCancel").onclick = closeDraw;
+$("drawBtn").onclick = () => openDraw(-1);
+$("dDone").onclick = () => {
+  const n = current();
+  if (n && dStrokes.length) {
+    const url = dcv.toDataURL("image/png");
+    const prev = dEdit >= 0 ? n.sketches[dEdit] : null;
+    if (dEdit >= 0) n.sketches[dEdit] = url; else n.sketches.push(url);
+    n.updated = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(notes)); }
+    catch (err) {
+      if (dEdit >= 0) n.sketches[dEdit] = prev; else n.sketches.pop();
+      toast("Not enough browser storage to save this sketch.");
+    }
+    renderSketches(); renderList();
+  }
+  closeDraw();
+};
+dcv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  dcv.setPointerCapture(e.pointerId);
+  dCur = { color: dColor, size: dErase ? dSize * 3 : dSize, erase: dErase, pen: e.pointerType === "pen", pts: [dPt(e)] };
+  dSeg(dCur, dCur.pts[0], dCur.pts[0]);
+});
+dcv.addEventListener("pointermove", e => {
+  if (!dCur) return;
+  const p = dPt(e), l = dCur.pts[dCur.pts.length - 1];
+  dCur.pts.push(p); dSeg(dCur, l, p);
+});
+["pointerup", "pointercancel"].forEach(ev => dcv.addEventListener(ev, () => { if (dCur) { dStrokes.push(dCur); dCur = null; } }));
 
 function renderTags() {
   const bar = $("tagbar");
@@ -1071,7 +1100,7 @@ $("importFile").onchange = async e => {
         id: String(x.id || "n" + Date.now().toString(36) + count), title: String(x.title || ""), content: String(x.content || ""),
         html: typeof x.html === "string" ? clean(x.html) : esc(String(x.content || "")).replace(/\n/g, "<br>"),
         updated: Number(x.updated) || Date.now(), font: ["serif", "sans", "mono", "hand"].includes(x.font) ? x.font : "serif",
-        color: NAMES.includes(x.color) ? x.color : "ink", tags: Array.isArray(x.tags) ? x.tags.map(String) : [], pinned: !!x.pinned
+        color: NAMES.includes(x.color) ? x.color : "ink", tags: Array.isArray(x.tags) ? x.tags.map(String) : [], sketches: Array.isArray(x.sketches) ? x.sketches.filter(okImg) : [], pinned: !!x.pinned
       };
       const i = notes.findIndex(y => y.id === n.id);
       if (i >= 0) notes[i] = n; else notes.push(n);
@@ -1178,7 +1207,7 @@ document.addEventListener("touchend", e => {
   tracking = false;
   const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
   if (Date.now() - tt > 700 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .5) return;
-  if (String(getSelection()) || !$("settings").hidden || fullCard) return;
+  if (String(getSelection()) || !$("settings").hidden || !$("draw").hidden || fullCard) return;
   toggleSide(dx < 0);
 }, { passive: true });
 
