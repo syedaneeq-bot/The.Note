@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Note</title>
-<meta name="claude:search" content="The Note is a notes app with a to-do list. Create, search, edit and delete notes with a choice of fonts and text colors; everything is saved in your browser. It has a live clock and date in the top bar, a moon phase widget with full screen view, a pencil tool for sketching, pinned notes, tags, bold text, bullet lists and checklists, several to-do lists with due dates, backup and restore, a swipe-away notes list, light and dark modes, a starry night theme, a snowy theme with a campfire, and optional ambient sounds such as rain and wind. Similar to Apple Notes.">
+<meta name="claude:search" content="The Note is a notes app with a to-do list. Create, search, edit and delete notes with a choice of fonts and text colors; everything is saved in your browser. It has a live clock and date in the top bar, a a pencil tool for sketching, pinned notes, tags, bold text, bullet lists and checklists, several to-do lists with due dates, backup and restore, a swipe-away notes list, light and dark modes, a starry night theme, a snowy theme with a campfire, and optional ambient sounds such as rain and wind. Similar to Apple Notes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Caveat:wght@500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -170,7 +170,6 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .intro { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: grid; place-content: center; justify-items: center; gap: 28px; overflow: hidden; perspective: 900px; transition: opacity .6s, transform .6s; text-align: center; padding: 24px; }
 .intro > * { position: relative; z-index: 1; }
 
-
 .intro.leave { opacity: 0; transform: scale(1.6); pointer-events: none; }
 .intro-title { font-family: var(--serif); font-weight: 600; font-size: clamp(56px, 16vw, 150px); letter-spacing: -.02em; color: #ffd84a; animation: fly 3s cubic-bezier(.16,.8,.2,1) both; }
 .intro-sub { margin: 0; color: #aab3c5; font-size: 17px; animation: rise .8s 2.4s both; }
@@ -230,42 +229,12 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .act { padding: 8px 12px; border-radius: 10px; color: var(--muted); font-size: 14px; }
 .act:hover { background: var(--hover); color: var(--ink); }
 @media (max-width: 720px) { .act, .del { padding: 8px; } .status { min-width: 0; overflow: hidden; white-space: nowrap; } }
-.wwrap { container-type: inline-size; }
-.wgrid { --u: min(1px, calc(100cqw / 640)); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 24); align-items: flex-start; }
-.wcard { position: relative; width: fit-content; cursor: pointer; --w: 640; --h: 330; }
-.wcard.sqc { --w: 340; --h: 340; }
-.wpanel { border-radius: calc(var(--u) * 34); color: #fff; font-family: var(--ui); overflow: hidden; }
-.wc { width: calc(var(--u) * 620); height: calc(var(--u) * 300); display: flex; align-items: center; gap: calc(var(--u) * 34); padding: 0 calc(var(--u) * 34); background: linear-gradient(170deg, #3d4770, #3f3170); }
-.sq { width: calc(var(--u) * 300); height: calc(var(--u) * 300); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.moonp { background: linear-gradient(180deg, #232338, #2c2948); gap: calc(var(--u) * 8); }
-.moonp svg { width: calc(var(--u) * 176); height: calc(var(--u) * 176); }
-.clockp { background: #1d1d1f; }
-.clockp svg { width: 100%; height: 100%; display: block; }
-.wletters { display: grid; grid-template-columns: repeat(11, calc(var(--u) * 24)); grid-auto-rows: calc(var(--u) * 25); font-size: calc(var(--u) * 17); font-weight: 600; line-height: calc(var(--u) * 25); text-align: center; color: rgba(255,255,255,.2); flex: none; }
-.wletters span.on { color: #fff; }
-.winfo { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--u) * 24) 0; }
-.wdate { font-size: calc(var(--u) * 24); opacity: .85; }
-.wtime { font-size: calc(var(--u) * 72); font-weight: 500; line-height: 1; letter-spacing: -.02em; color: #fff7e8; white-space: nowrap; }
-.wtime small { font-size: calc(var(--u) * 20); margin-left: calc(var(--u) * 6); opacity: .7; letter-spacing: 0; }
-.wphrase { font-size: calc(var(--u) * 24); opacity: .8; }
-.wlabel { font-size: calc(var(--u) * 28); font-weight: 600; }
-.wsub { font-size: calc(var(--u) * 18); opacity: .7; }
-.wexp { position: absolute; top: calc(var(--u) * 14); right: calc(var(--u) * 14); padding: 4px 10px; border-radius: 999px; font-size: 12px; color: #fff; background: rgba(0,0,0,.4); opacity: .8; }
-.wexp:hover { opacity: 1; }
-.wcard.full { position: fixed; inset: 0; z-index: 35; width: auto; background: #000; display: grid; place-items: center; cursor: default; --u: min(calc(100vw / var(--w)), calc(100vh / var(--h))); }
-.wcard.full .wexp { top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; font-size: 15px; padding: 8px 14px; }
-.wcard { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; cursor: grab; }
-.wcard.full { touch-action: auto; }
-.wcard.dragging { z-index: 6; cursor: grabbing; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
-.whint { margin: 18px 0 0; color: var(--muted); font-size: 14px; }
 .title:focus-visible, .body:focus-visible { outline: none; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100% - 32px); }
 .dt { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; font-size: 14px; color: var(--muted); }
 .dt-time { color: var(--ink); font-weight: 600; font-size: 15px; }
 @media (max-width: 720px) { .dt-date { display: none; } }
 @media (max-width: 460px) { .dt { display: none; } }
-.wgrid { --u: min(1.25px, calc(100cqw / 310)); }
-.wcard { cursor: pointer; touch-action: auto; }
 .tools button svg { display: block; }
 .sketches { display: grid; gap: 14px; margin-top: 18px; }
 .sketches:empty { display: none; }
@@ -285,7 +254,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .d-colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff; }
 .d-sizes { background: rgba(255,255,255,.12); }
 .d-sizes button { color: #fff; padding: 6px 12px; }
-#dcanvas { display: block; margin: 0 auto; width: min(100%, calc((100dvh - 120px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; border-radius: 12px; background: #fbfbf8; cursor: crosshair; }
+#dcanvas { display: block; margin: 0 auto; width: min(100%, calc((100dvh - 120px) * 1.5)); aspect-ratio: 3 / 2; touch-action: none; border-radius: 12px; background: #000; cursor: crosshair; }
 </style>
 </head>
 <body>
@@ -383,37 +352,6 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
             <button class="new" id="todoAdd">Add</button>
           </div>
           <ul class="todo-items" id="todoItems"></ul>
-        </div>
-      </div>
-    </div>
-  <div id="widgets" class="todo" hidden>
-      <div class="bar">
-        <button class="icon-btn back" id="widBack" aria-label="Back to notes">←</button>
-        <button class="icon-btn side-toggle"></button>
-        <span class="status">Moon phase</span>
-        <span class="dt"><b class="dt-time"></b><span class="dt-date"></span></span>
-        <button class="act" id="fsBar">Full screen</button>
-        <button class="icon-btn gear"></button>
-      </div>
-      <div class="sheet-wrap wwrap">
-        <div class="wgrid">
-          <div class="wcard sqc">
-            <div class="wpanel sq moonp">
-              <svg id="moonSvg" viewBox="0 0 200 200" aria-hidden="true">
-                <defs>
-                  <radialGradient id="mLit" cx="40%" cy="38%" r="70%"><stop offset="0" stop-color="#eceef4"/><stop offset="1" stop-color="#9aa0b3"/></radialGradient>
-                  <clipPath id="mClip"><circle cx="100" cy="100" r="80"/></clipPath>
-                </defs>
-                <circle cx="100" cy="100" r="80" fill="#262a38"/>
-                <path id="moonLit" fill="url(#mLit)"/>
-                <g clip-path="url(#mClip)" fill="#000" opacity=".16"><circle cx="78" cy="70" r="14"/><circle cx="120" cy="95" r="20"/><circle cx="92" cy="128" r="12"/><circle cx="130" cy="60" r="8"/><circle cx="66" cy="104" r="9"/></g>
-                <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.12)"/>
-              </svg>
-              <div class="wlabel" id="mName"></div>
-              <div class="wsub" id="mSub"></div>
-            </div>
-            <button class="wexp">Full screen</button>
-          </div>
         </div>
       </div>
     </div>
@@ -522,7 +460,7 @@ function renderList() {
   const list = $("list");
   list.innerHTML = "";
   renderTags();
-  if (!q && !tagFilter) { list.appendChild(todoRow()); list.appendChild(widgetRow()); }
+  if (!q && !tagFilter) { list.appendChild(todoRow()); }
   if (!items.length) {
     const e = document.createElement("div");
     e.className = "empty-list";
@@ -549,9 +487,8 @@ function renderList() {
 
 function show() {
   const n = current();
-  const wd = mode === "widgets", td = mode === "todo" || wd;
+  const td = mode === "todo";
   $("todo").hidden = mode !== "todo";
-  $("widgets").hidden = !wd;
   $("empty").hidden = td || !!n;
   $("editor").hidden = td || !n;
   $("app").dataset.view = (td || n) ? "editor" : "list";
@@ -884,42 +821,8 @@ function tickClock() {
 tickClock();
 setInterval(tickClock, 10000);
 
-let mKey = 0;
-function moonPhaseName(p) { return p < .03 || p >= .97 ? "New moon" : p < .22 ? "Waxing crescent" : p < .28 ? "First quarter" : p < .47 ? "Waxing gibbous" : p < .53 ? "Full moon" : p < .72 ? "Waning gibbous" : p < .78 ? "Last quarter" : "Waning crescent"; }
-function updateMoon(d) {
-  const k = Math.floor(d.getTime() / 60000);
-  if (k === mKey) return;
-  mKey = k;
-  let p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000 / 29.530588853) % 1;
-  if (p < 0) p += 1;
-  const r = 80, c = 100, a = Math.cos(2 * Math.PI * p) * r, waxing = p < .5;
-  const o = waxing ? 1 : 0, inn = waxing ? (a > 0 ? 0 : 1) : (a > 0 ? 1 : 0), rx = Math.max(Math.abs(a), .01);
-  $("moonLit").setAttribute("d", "M" + c + " " + (c - r) + "A" + r + " " + r + " 0 0 " + o + " " + c + " " + (c + r) + "A" + rx + " " + r + " 0 0 " + inn + " " + c + " " + (c - r) + "Z");
-  $("mName").textContent = moonPhaseName(p);
-  $("mSub").textContent = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100) + "% lit";
-}
-setInterval(() => { if (mode === "widgets") updateMoon(new Date()); }, 30000);
-function openWidgets() {
-  mode = "widgets"; selected = null; cancelDelete(); show(); renderList();
-  mKey = 0; updateMoon(new Date());
-}
-function widgetRow() {
-  const b = document.createElement("button");
-  b.className = "note" + (mode === "widgets" ? " active" : "");
-  const t = document.createElement("div");
-  t.className = "note-title"; t.textContent = "Moon phase";
-  const m = document.createElement("div");
-  m.className = "note-meta";
-  const s = document.createElement("span");
-  s.textContent = "Today\u2019s phase";
-  m.append(s); b.append(t, m);
-  b.onclick = openWidgets;
-  return b;
-}
-$("widBack").onclick = () => { mode = "note"; show(); renderList(); };
-
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-let fullCard = null, fsByWidget = false, wl = null;
+let fsByWidget = false;
 function enterFs(quiet) {
   const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
   if (!f) { if (!quiet) toast("Full screen isn\u2019t available here. On iPhone, use Share, then Add to Home Screen."); return false; }
@@ -929,42 +832,13 @@ function exitFs() {
   const f = document.exitFullscreen || document.webkitExitFullscreen;
   if (f && fsEl()) { try { f.call(document); } catch (err) {} }
 }
-async function wake(on) {
-  try { if (on && navigator.wakeLock) wl = await navigator.wakeLock.request("screen"); else if (wl) { await wl.release(); wl = null; } } catch (err) {}
-}
-function openFull(card) {
-  fullCard = card; card.classList.add("full");
-  card.querySelector(".wexp").textContent = "Close";
-  if (!fsEl()) fsByWidget = enterFs(true);
-  wake(true);
-}
-function closeFull() {
-  if (!fullCard) return;
-  fullCard.classList.remove("full");
-  fullCard.querySelector(".wexp").textContent = "Full screen";
-  fullCard = null;
-  if (fsByWidget) { fsByWidget = false; exitFs(); }
-  wake(false);
-}
-function syncFs() {
-  const on = !!fsEl();
-  $("fsBtn").textContent = on ? "Exit full screen" : "Enter full screen";
-  $("fsBar").textContent = on ? "Exit full screen" : "Full screen";
-  if (!on && fullCard && fsByWidget) closeFull();
-}
+function syncFs() { $("fsBtn").textContent = fsEl() ? "Exit full screen" : "Enter full screen"; }
 ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, syncFs));
-$("fsBtn").onclick = $("fsBar").onclick = () => { fsEl() ? exitFs() : enterFs(false); };
-document.querySelectorAll(".wcard").forEach(card => {
-  card.onclick = () => { if (!card.classList.contains("full")) openFull(card); };
-  card.querySelector(".wexp").onclick = e => { e.stopPropagation(); card.classList.contains("full") ? closeFull() : openFull(card); };
-});
-document.addEventListener("keydown", e => {
-  if (e.key !== "Escape") return;
-  if (!$("draw").hidden) closeDraw(); else if (fullCard) closeFull();
-});
+$("fsBtn").onclick = () => { fsEl() ? exitFs() : enterFs(false); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("draw").hidden) closeDraw(); });
 
 const okImg = s => typeof s === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
-const PAPER = "#fbfbf8", INKS = [["#1c1c1e", "Black"], ["#2f6fed", "Blue"], ["#e5484d", "Red"], ["#2da66b", "Green"], ["#8b5cf6", "Purple"], ["#f08c2b", "Orange"]];
+const PAPER = "#000000", INKS = [["#ffffff", "White"], ["#2f6fed", "Blue"], ["#e5484d", "Red"], ["#2da66b", "Green"], ["#8b5cf6", "Purple"], ["#f08c2b", "Orange"]];
 let dctx = null, dStrokes = [], dBase = null, dColor = INKS[0][0], dSize = 6, dErase = false, dCur = null, dEdit = -1;
 const dcv = $("dcanvas");
 function dRedraw() {
@@ -1207,7 +1081,7 @@ document.addEventListener("touchend", e => {
   tracking = false;
   const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
   if (Date.now() - tt > 700 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .5) return;
-  if (String(getSelection()) || !$("settings").hidden || !$("draw").hidden || fullCard) return;
+  if (String(getSelection()) || !$("settings").hidden || !$("draw").hidden) return;
   toggleSide(dx < 0);
 }, { passive: true });
 
