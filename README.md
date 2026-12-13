@@ -1,2 +1,2 @@
-# Notz
-Notz will be the best notz taking app or will it?
+# The Note
+the only notes app with questionable features?
