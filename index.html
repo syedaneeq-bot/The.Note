@@ -226,6 +226,10 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .todo-due { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .todo-due.overdue { color: var(--danger); font-weight: 600; }
 .set-note { font-size: 13px; color: var(--muted); }
+.intro-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: #aab3c5; font-size: 15px; animation: rise .8s 2.6s both; }
+.act { padding: 8px 12px; border-radius: 10px; color: var(--muted); font-size: 14px; }
+.act:hover { background: var(--hover); color: var(--ink); }
+@media (max-width: 720px) { .act, .del { padding: 8px; } .status { min-width: 0; overflow: hidden; white-space: nowrap; } }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100% - 32px); }
 </style>
 </head>
@@ -233,7 +237,8 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 <div class="intro" id="intro" role="dialog" aria-label="Welcome">
   <canvas class="intro-stars" id="introStars"></canvas>
   <div class="intro-title">The Note</div>
-  <p class="intro-sub">Your notes, saved in this browser.</p>
+  <p class="intro-sub" id="introSub">Your notes, saved in this browser.</p>
+  <ul class="intro-tips" id="introTips" hidden></ul>
   <button class="intro-start" id="start">Start</button>
 </div>
 
@@ -270,7 +275,8 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
         <button class="icon-btn back" id="back" aria-label="Back to notes">←</button>
         <button class="icon-btn side-toggle"></button>
         <span class="status" id="status">Saved</span>
-        <button class="del" id="pin">Pin</button>
+        <button class="act" id="share">Share</button>
+        <button class="act" id="pin">Pin</button>
         <button class="del" id="del">Delete note</button>
         <button class="icon-btn gear"></button>
       </div>
@@ -716,6 +722,37 @@ $("body").addEventListener("paste", e => {
   document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain"));
 });
 $("tags").oninput = edit;
+
+function noteText(n) {
+  const t = document.createElement("div");
+  t.innerHTML = clean(n.html || "");
+  t.querySelectorAll("input").forEach(i => i.replaceWith(i.hasAttribute("checked") ? "[x] " : "[ ] "));
+  t.querySelectorAll("br").forEach(b => b.replaceWith("\n"));
+  t.querySelectorAll("li").forEach(li => { li.prepend("\u2022 "); li.append("\n"); });
+  t.querySelectorAll("div, p").forEach(d => d.before("\n"));
+  const body = t.textContent.replace(/\n{3,}/g, "\n\n").trim();
+  return (n.title ? n.title + "\n\n" : "") + body;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast("Note copied to clipboard"); return; } catch (e) {}
+  const a = document.createElement("textarea");
+  a.value = t; a.style.cssText = "position:fixed;opacity:0";
+  document.body.appendChild(a); a.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  a.remove();
+  toast(ok ? "Note copied to clipboard" : "Couldn’t share or copy here");
+}
+$("share").onclick = async () => {
+  const n = current();
+  if (!n) return;
+  const text = noteText(n);
+  if (navigator.share) {
+    try { await navigator.share({ title: n.title || "Note", text }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  copyText(text);
+};
 $("pin").onclick = () => {
   const n = current();
   if (!n) return;
@@ -1045,12 +1082,34 @@ syncSeg();
 if (read("theNoteSide", "shown") === "hidden") toggleSide(true);
 load();
 setTimeout(checkDue, 1500);
+(function welcome() {
+  const returning = read("theNoteVisited", "") === "1" || notes.length > 0 || itemCount() > 0;
+  const sub = $("introSub"), start = $("start");
+  if (returning) {
+    const n = notes.length, t = openCount(), bits = [];
+    if (n) bits.push(n + (n === 1 ? " note" : " notes"));
+    if (t) bits.push(t + (t === 1 ? " task" : " tasks") + " left");
+    sub.textContent = "Welcome back" + (bits.length ? ". You have " + bits.join(" and ") + "." : ".");
+    start.textContent = "Continue";
+  } else {
+    sub.textContent = "Welcome to The Note";
+    start.textContent = "Get started";
+    const tips = $("introTips");
+    ["Write notes with fonts, colors and checklists", "Keep to-do lists with reminders", "Pick a theme and an ambient sound in Settings"].forEach(x => {
+      const li = document.createElement("li");
+      li.textContent = x;
+      tips.appendChild(li);
+    });
+    tips.hidden = false;
+  }
+})();
 renderList();
 if (notes.length && wide.matches) open([...notes].sort((a, b) => b.updated - a.updated)[0].id);
 else show();
 
 $("start").onclick = () => {
   if (sound !== "off" && !playing && audio()) playing = buildSound(sound);
+  store("theNoteVisited", "1");
   const i = $("intro");
   i.classList.add("leave");
   setTimeout(() => i.remove(), 650);
