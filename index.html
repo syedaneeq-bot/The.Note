@@ -298,8 +298,30 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 .lock-box input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--page); color: var(--ink); font: inherit; }
 .lock-msg { color: var(--danger); font-size: 13px; min-height: 1em; }
 .lock-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+#calc { --ac: #ff9f0a; --ac-hi: #ffb74d; position: fixed; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; flex-direction: column; align-items: flex-start; transform-origin: bottom left; }
+:root[data-palette="midnight"] #calc { --ac: #0a84ff; --ac-hi: #5eb0ff; }
+:root[data-palette="army"] #calc { --ac: #30d158; --ac-hi: #6fe58c; }
+.calc-min { padding: 8px 14px; border-radius: 999px; background: #000; color: var(--ac); border: 1px solid var(--ac); font-size: 14px; font-weight: 600; letter-spacing: .02em; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.calc-min:hover { background: var(--ac); color: #000; }
+.calc-panel { width: 244px; background: #000; color: #fff; border-radius: 24px; padding: 12px 14px 16px; box-shadow: 0 16px 40px rgba(0,0,0,.55); border: 1px solid #2a2a2c; }
+#calc[data-open="true"] .calc-min { display: none; }
+@media (prefers-reduced-motion: no-preference) { #calc[data-open="true"] .calc-panel { animation: calcIn .18s ease-out; } }
+@keyframes calcIn { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.calc-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #8e8e93; letter-spacing: .04em; text-transform: uppercase; }
+.calc-top button { width: 28px; height: 28px; border-radius: 50%; color: var(--ac); font-size: 20px; line-height: 1; }
+.calc-top button:hover { background: #1c1c1e; }
+.calc-disp { text-align: right; font-size: 46px; font-weight: 300; font-variant-numeric: tabular-nums; padding: 8px 4px 12px; min-height: 66px; overflow: hidden; white-space: nowrap; font-family: var(--ui); }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.calc-keys button { height: 50px; border-radius: 999px; background: #333336; color: #fff; font-size: 21px; font-family: var(--ui); transition: filter .1s; }
+.calc-keys button:active { filter: brightness(1.45); }
+.calc-keys .fn { background: #a5a5a8; color: #000; }
+.calc-keys .op { background: var(--ac); color: #fff; font-size: 26px; }
+.calc-keys .op[aria-pressed="true"] { background: #fff; color: var(--ac); }
+.calc-keys .op:active { background: var(--ac-hi); }
+.calc-keys .zero { grid-column: span 2; text-align: left; padding-left: 21px; }
 @media print {
-  .side, .bar, .format, .findbar, .locked-msg, #stars, #snow, #fire, #koi, .toast, .sk-actions, .settings-wrap, .menu, .lock-wrap, .draw-wrap, .intro { display: none !important; }
+  .side, .bar, .format, .findbar, .locked-msg, #stars, #snow, #fire, #koi, .toast, .sk-actions, .settings-wrap, .menu, .lock-wrap, .draw-wrap, .intro, #calc { display: none !important; }
   html, body, .app { background: #fff !important; height: auto !important; overflow: visible !important; display: block !important; }
   .main, .sheet-wrap, #editor { display: block !important; overflow: visible !important; }
   .sheet { border: 0 !important; background: #fff !important; max-width: none !important; }
@@ -486,6 +508,20 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
   </div>
 </div>
 
+<div class="calc" id="calc" data-open="false">
+  <button class="calc-min" id="calcOpen" aria-expanded="false" aria-controls="calcPanel">Calculator</button>
+  <div class="calc-panel" id="calcPanel" role="group" aria-label="Calculator" hidden>
+    <div class="calc-top"><span>Calculator</span><button id="calcClose" aria-label="Minimize calculator" title="Minimize">&minus;</button></div>
+    <div class="calc-disp" id="cDisp" aria-live="polite">0</div>
+    <div class="calc-keys" id="cKeys">
+      <button class="fn" data-k="ac">AC</button><button class="fn" data-k="neg">&plusmn;</button><button class="fn" data-k="pct">%</button><button class="op" data-k="/" aria-pressed="false">&divide;</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="*" aria-pressed="false">&times;</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="-" aria-pressed="false">&minus;</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="+" aria-pressed="false">+</button>
+      <button class="zero" data-k="0">0</button><button data-k=".">.</button><button class="op" data-k="=">=</button>
+    </div>
+  </div>
+</div>
 <div class="menu" id="moreMenu" role="menu" hidden>
   <button data-a="find">Find in note</button>
   <button data-a="txt">Export as text (.txt)</button>
@@ -789,7 +825,7 @@ function checkDue() {
   if (mode === "todo") renderTodos(); else renderList();
 }
 setInterval(checkDue, 20000);
-function openTodo() { mode = "todo"; selected = null; cancelDelete(); show(); renderTodos(); }
+function openTodo() { unlocked.delete(selected); mode = "todo"; selected = null; cancelDelete(); show(); renderTodos(); }
 function resetDl() { clearTimeout(dlTimer); const b = $("delList"); b.classList.remove("confirm"); b.textContent = "Delete list"; }
 function addList() {
   const v = $("listName").value.trim();
@@ -1647,7 +1683,7 @@ $("theme").onclick = toggleTheme;
 $("search").oninput = renderList;
 $("title").oninput = edit;
 $("body").oninput = edit;
-$("back").onclick = () => { selected = null; show(); renderList(); };
+$("back").onclick = () => { unlocked.delete(selected); selected = null; closeFind(); show(); renderList(); updateWc(); };
 $("title").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("body").focus(); } });
 window.addEventListener("beforeunload", () => { clearTimeout(timer); persist(); });
 
@@ -1696,6 +1732,67 @@ starfield($("stars"));
 snowfall($("snow"));
 campfire($("fire"));
 koiPond($("koi"));
+
+(function calculator() {
+  const box = $("calc"), disp = $("cDisp"), panel = $("calcPanel"), openBtn = $("calcOpen");
+  let cur = "0", prev = null, op = null, fresh = true, rep = null, err = false;
+  const run = (a, b, o) => o === "+" ? a + b : o === "-" ? a - b : o === "*" ? a * b : b === 0 ? NaN : a / b;
+  function num(n) {
+    if (!isFinite(n)) { err = true; return "Error"; }
+    let s = String(parseFloat(n.toPrecision(9)));
+    if (s.includes("e") || s.replace(/[-.]/g, "").length > 11) s = n.toExponential(4).replace(/\.?0+e/, "e");
+    return s;
+  }
+  function paint() {
+    let s = cur;
+    if (!err && !s.includes("e")) { const neg = s.startsWith("-"), [i, d] = s.replace("-", "").split("."); s = (neg ? "-" : "") + i.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (d !== undefined ? "." + d : (cur.endsWith(".") ? "." : "")); }
+    disp.textContent = s;
+    disp.style.fontSize = s.length > 12 ? "26px" : s.length > 9 ? "34px" : "46px";
+    box.querySelectorAll(".op").forEach(b => b.setAttribute("aria-pressed", String(!!op && fresh && b.dataset.k === op)));
+    box.querySelector('[data-k="ac"]').textContent = (cur !== "0" && !fresh && !err) ? "C" : "AC";
+  }
+  function key(k) {
+    if (err && k !== "ac") return;
+    if (/^\d$/.test(k)) {
+      if (fresh) { cur = k; fresh = false; } else if (cur.replace(/[-.]/g, "").length < 9) cur = cur === "0" ? k : cur + k;
+    } else if (k === ".") {
+      if (fresh) { cur = "0."; fresh = false; } else if (!cur.includes(".")) cur += ".";
+    } else if (k === "ac") {
+      if (cur !== "0" && !fresh && !err) { cur = "0"; fresh = true; } else { cur = "0"; prev = null; op = null; rep = null; fresh = true; err = false; }
+    } else if (k === "neg") {
+      cur = cur.startsWith("-") ? cur.slice(1) : (cur === "0" ? cur : "-" + cur);
+    } else if (k === "pct") {
+      cur = num(parseFloat(cur) / 100); fresh = true;
+    } else if (k === "=") {
+      if (op) { const b = parseFloat(cur); cur = num(run(prev, b, op)); rep = [op, b]; op = null; prev = null; fresh = true; }
+      else if (rep) { cur = num(run(parseFloat(cur), rep[1], rep[0])); fresh = true; }
+    } else {
+      if (op && !fresh) { prev = run(prev, parseFloat(cur), op); cur = num(prev); }
+      else if (!op) prev = parseFloat(cur);
+      op = k; fresh = true; rep = null;
+    }
+    paint();
+  }
+  function setOpen(o, save) {
+    box.dataset.open = String(o); panel.hidden = !o; openBtn.setAttribute("aria-expanded", String(o));
+    if (save !== false) store("theNoteCalc", o ? "open" : "min");
+    if (o) panel.focus && panel.setAttribute("tabindex", "-1");
+  }
+  openBtn.onclick = () => { setOpen(true); panel.focus(); };
+  $("calcClose").onclick = () => { setOpen(false); openBtn.focus(); };
+  $("cKeys").addEventListener("click", e => { const b = e.target.closest("button"); if (b) key(b.dataset.k); });
+  panel.addEventListener("keydown", e => {
+    const k = e.key;
+    if (k === "Escape") { setOpen(false); openBtn.focus(); return; }
+    if (/^[0-9.+\-*\/]$/.test(k)) { e.preventDefault(); key(k); }
+    else if (k === "Enter" || k === "=") { e.preventDefault(); key("="); }
+    else if (k === "Backspace" || k === "Delete" || k.toLowerCase() === "c") { e.preventDefault(); key("ac"); }
+    else if (k === "%") { e.preventDefault(); key("pct"); }
+  });
+  setOpen(read("theNoteCalc", "min") === "open", false);
+  paint();
+})();
+
 </script>
 </body>
 </html>
