@@ -366,6 +366,20 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
 :root[data-scene="rain"] #rainCv, :root[data-scene="sun"] #sunCv { display: block; }
 #segScene { flex-wrap: wrap; }
 #segScene button { flex: 1 1 40%; }
+.calc-top, .calc-min { touch-action: none; }
+.calc-top { cursor: grab; user-select: none; }
+.calc-min { cursor: grab; }
+.calc-foot { display: flex; justify-content: flex-end; margin-top: 6px; height: 26px; }
+.calc-foot button { width: 30px; height: 26px; border-radius: 8px; color: var(--ac); font-size: 16px; }
+.calc-foot button:hover { background: #1c1c1e; }
+#calc[data-full="true"] { inset: 0 !important; left: 0 !important; top: 0 !important; right: 0; bottom: 0 !important; width: auto; align-items: stretch; z-index: 45; }
+#calc[data-full="true"] .calc-panel { width: 100%; height: 100%; border-radius: 0; border: 0; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+#calc[data-full="true"] .calc-top { cursor: default; }
+#calc[data-full="true"] .calc-disp { margin: auto 0 0; width: 100%; max-width: 560px; align-self: center; }
+#calc[data-full="true"] .calc-keys { flex: 1; max-width: 560px; width: 100%; align-self: center; grid-auto-rows: 1fr; max-height: 60vh; margin-bottom: 4px; }
+#calc[data-full="true"] .calc-keys button { height: auto; font-size: clamp(22px, 4.5vh, 36px); }
+#calc[data-full="true"] .calc-hist { flex: 1; height: auto; max-width: 560px; width: 100%; align-self: center; }
+#calc[data-full="true"] .calc-foot { margin-top: 0; }
 @media print {
   .side, .bar, .format, .findbar, .locked-msg, #stars, #snow, #fire, #koi, .toast, .sk-actions, .settings-wrap, .menu, .lock-wrap, .draw-wrap, .intro, #calc { display: none !important; }
   html, body, .app { background: #fff !important; height: auto !important; overflow: visible !important; display: block !important; }
@@ -576,6 +590,7 @@ button:focus-visible, input:focus-visible, .note:focus-visible { outline: 2px so
       <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="+" aria-pressed="false">+</button>
       <button class="zero" data-k="0">0</button><button data-k=".">.</button><button class="op" data-k="=">=</button>
     </div>
+    <div class="calc-foot"><button id="calcFull" aria-label="Full screen calculator" title="Full screen">&#10530;</button></div>
   </div>
 </div>
 <input type="file" id="imgFile" accept="image/*" multiple hidden>
@@ -2166,7 +2181,8 @@ sunHorizon($("sunCv"));
     let s = cur;
     if (!err && !s.includes("e")) { const neg = s.startsWith("-"), [i, d] = s.replace("-", "").split("."); s = (neg ? "-" : "") + i.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (d !== undefined ? "." + d : (cur.endsWith(".") ? "." : "")); }
     disp.textContent = s;
-    disp.style.fontSize = s.length > 12 ? "26px" : s.length > 9 ? "34px" : "46px";
+    const base = box.dataset.full === "true" ? Math.min(110, innerWidth * .17) : 46;
+    disp.style.fontSize = Math.round(base * (s.length > 12 ? .56 : s.length > 9 ? .74 : 1)) + "px";
     box.querySelectorAll(".op").forEach(b => b.setAttribute("aria-pressed", String(!!op && fresh && b.dataset.k === op)));
     box.querySelector('[data-k="ac"]').textContent = (cur !== "0" && !fresh && !err) ? "C" : "AC";
   }
@@ -2198,7 +2214,7 @@ sunHorizon($("sunCv"));
     if (o) panel.focus && panel.setAttribute("tabindex", "-1");
   }
   openBtn.onclick = () => { setOpen(true); panel.focus(); };
-  $("calcClose").onclick = () => { setOpen(false); openBtn.focus(); };
+  $("calcClose").onclick = () => { setOpen(false); setFull(false); openBtn.focus(); };
   $("cKeys").addEventListener("click", e => { const b = e.target.closest("button"); if (b) key(b.dataset.k); });
   panel.addEventListener("keydown", e => {
     const k = e.key;
@@ -2208,7 +2224,45 @@ sunHorizon($("sunCv"));
     else if (k === "Backspace" || k === "Delete" || k.toLowerCase() === "c") { e.preventDefault(); key("ac"); }
     else if (k === "%") { e.preventDefault(); key("pct"); }
   });
+  function clamp() {
+    if (box.dataset.full === "true" || !box.style.left) return;
+    const r = box.getBoundingClientRect();
+    box.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, r.left)) + "px";
+    box.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, r.top)) + "px";
+  }
+  function place(l, t) { box.style.left = l + "px"; box.style.top = t + "px"; box.style.bottom = "auto"; clamp(); }
+  function dragify(handle, onTap) {
+    handle.addEventListener("pointerdown", e => {
+      if (box.dataset.full === "true" || e.button > 0 || (e.target.closest("button") && e.target.closest("button") !== handle)) return;
+      const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, sx = e.clientX, sy = e.clientY;
+      let moved = false;
+      handle.setPointerCapture(e.pointerId);
+      const mv = ev => {
+        if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        moved = true; place(ev.clientX - dx, ev.clientY - dy);
+      };
+      const up = () => {
+        handle.removeEventListener("pointermove", mv); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
+        if (moved) store("theNoteCalcPos", box.style.left + "," + box.style.top); else if (onTap) onTap();
+      };
+      handle.addEventListener("pointermove", mv); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+    });
+  }
+  openBtn.onclick = null;
+  dragify(openBtn, () => { setOpen(true); panel.focus(); clamp(); });
+  dragify(panel.querySelector(".calc-top"));
+  function setFull(f) {
+    box.dataset.full = String(f); $("calcFull").innerHTML = f ? "&#10531;" : "&#10530;";
+    $("calcFull").setAttribute("aria-label", f ? "Exit full screen calculator" : "Full screen calculator");
+    paint(); if (!f) clamp();
+  }
+  $("calcFull").onclick = () => setFull(box.dataset.full !== "true");
+  panel.addEventListener("keydown", e => { if (e.key === "Escape" && box.dataset.full === "true") { e.stopImmediatePropagation(); setFull(false); } }, true);
+  addEventListener("resize", () => { clamp(); paint(); });
+  const sp = read("theNoteCalcPos", "").split(",");
+  if (sp.length === 2 && parseFloat(sp[0]) >= 0) { box.style.left = sp[0]; box.style.top = sp[1]; box.style.bottom = "auto"; }
   setOpen(read("theNoteCalc", "min") === "open", false);
+  clamp();
   paint();
 })();
 
