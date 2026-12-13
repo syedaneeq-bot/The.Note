@@ -1067,7 +1067,8 @@ function koiPond(c) {
       for (let i = 0; i < p.length; i += 4) { p[i] = p[i] * t[0] / 255; p[i + 1] = p[i + 1] * t[1] / 255; p[i + 2] = p[i + 2] * t[2] / 255; }
       g.putImageData(d, 0, 0); return o;
     });
-    fish = SIZES.map((s, i) => ({ x: w * (.25 + .25 * i), y: h * (.3 + .2 * i), a: Math.random() * 6.28, ta: Math.random() * 6.28, sp: 38 + i * 10, len: s, ph: Math.random() * 6, spin: 0, spinV: 0, cool: 0, hit: 0, img: sprites[i] }));
+    const P = [{ sp: 46, turn: 1.1, beat: 4.2, amp: .13, glide: .35 }, { sp: 62, turn: 1.9, beat: 5.6, amp: .16, glide: .15 }, { sp: 34, turn: .7, beat: 3.2, amp: .1, glide: .55 }];
+    fish = SIZES.map((s, i) => ({ x: w * [.2, .75, .5][i], y: h * [.25, .4, .8][i], a: Math.random() * 6.28, av: 0, sp: P[i].sp, P: P[i], len: s, ph: Math.random() * 6, spin: 0, spinV: 0, cool: 0, hit: 0, img: sprites[i], t: Math.random() * 100, vm: 1 }));
   }
   function size() {
     const d = window.devicePixelRatio || 1;
@@ -1097,11 +1098,14 @@ function koiPond(c) {
     return null;
   }
   function draw(f) {
-    const wob = Math.sin(f.ph) * .12;
-    x.save(); x.translate(f.x, f.y); x.rotate(f.a + Math.PI / 2 + wob + f.spin);
-    x.globalAlpha = .93;
     const hh = f.len * (1 + f.hit * .08), ww = hh * f.img.width / f.img.height;
-    x.drawImage(f.img, -ww / 2, -hh / 2, ww, hh);
+    const N = 36, sh = f.img.height / N, dh = hh / N, bend = f.P.amp * ww * 1.6;
+    x.save(); x.translate(f.x, f.y); x.rotate(f.a + Math.PI / 2 + f.spin); x.globalAlpha = .93;
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1), env = t * t * (.35 + .65 * t);
+      const off = Math.sin(f.ph - t * 3.2) * bend * env - Math.sin(f.ph) * bend * .12 * (1 - t);
+      x.drawImage(f.img, 0, i * sh, f.img.width, sh + .6, -ww / 2 + off, -hh / 2 + i * dh, ww, dh + .8);
+    }
     x.restore();
     if (f.hit > .05) {
       x.strokeStyle = "rgba(255,255,255," + f.hit * .6 + ")"; x.lineWidth = 2;
@@ -1109,23 +1113,28 @@ function koiPond(c) {
     }
   }
   function step(f, dt) {
-    f.ph += dt * (3 + f.sp / 12);
-    if (Math.random() < dt * .4) f.ta = f.a + (Math.random() - .5) * 1.6;
-    const m = 90;
-    if (f.x < m || f.x > w - m || f.y < m || f.y > h - m) f.ta = Math.atan2(h / 2 - f.y, w / 2 - f.x);
-    let da = Math.atan2(Math.sin(f.ta - f.a), Math.cos(f.ta - f.a));
-    f.a += da * Math.min(1, dt * 1.6);
-    const boost = 1 + f.hit * 2;
-    f.x += Math.cos(f.a) * f.sp * boost * dt; f.y += Math.sin(f.a) * f.sp * boost * dt;
+    const P = f.P; f.t += dt;
+    f.ph += dt * P.beat * (.6 + .5 * f.vm);
+    f.vm += ((.5 + .5 * Math.sin(f.t * .5 * (.6 + P.glide) + f.len)) * (1 - P.glide * .5) + P.glide * .3 - f.vm) * dt * 1.5;
+    let steer = Math.sin(f.t * .35 * P.turn + f.len) * .5 + Math.sin(f.t * .9 * P.turn + f.len * 2) * .35;
+    const m = 130, cx = w / 2 - f.x, cy = h / 2 - f.y;
+    const edge = Math.max(0, m - f.x, f.x - (w - m), m - f.y, f.y - (h - m)) / m;
+    if (edge > 0) { const da = Math.atan2(Math.sin(Math.atan2(cy, cx) - f.a), Math.cos(Math.atan2(cy, cx) - f.a)); steer += da * edge * 3; }
+    for (const o of fish) {
+      if (o === f) continue;
+      const dx = f.x - o.x, dy = f.y - o.y, d = Math.hypot(dx, dy), R = 190;
+      if (d < R && d > 1) { const da = Math.atan2(Math.sin(Math.atan2(dy, dx) - f.a), Math.cos(Math.atan2(dy, dx) - f.a)); steer += da * (1 - d / R) * 2.5; }
+    }
+    f.av += (steer * P.turn - f.av) * Math.min(1, dt * 1.8);
+    f.a += f.av * dt;
+    const boost = 1 + f.hit * 2, v = f.sp * (.55 + .8 * f.vm) * boost;
+    f.x += Math.cos(f.a) * v * dt; f.y += Math.sin(f.a) * v * dt;
     f.spin += f.spinV * dt; f.spinV *= Math.pow(.02, dt); f.spin *= Math.pow(.1, dt);
     f.hit = Math.max(0, f.hit - dt * 1.4); f.cool = Math.max(0, f.cool - dt);
     const hx = f.x + Math.cos(f.a) * f.len * .45, hy = f.y + Math.sin(f.a) * f.len * .45;
     if (f.cool <= 0 && hitTest(hx, hy)) {
       f.cool = 3;
-      if (Math.random() < .55) {
-        f.hit = 1; f.spinV = (Math.random() < .5 ? -1 : 1) * 14;
-        f.a += Math.PI + (Math.random() - .5) * 1.2; f.ta = f.a;
-      }
+      if (Math.random() < .55) { f.hit = 1; f.spinV = (Math.random() < .5 ? -1 : 1) * 14; f.a += Math.PI + (Math.random() - .5) * 1.2; f.av = 0; }
     }
   }
   function frame(t) {
